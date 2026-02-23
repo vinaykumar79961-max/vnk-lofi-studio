@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>VNK Stable LoFi Engine</title>
+<style>
+body{
+  margin:0;
+  background:#111;
+  color:white;
+  font-family:Arial;
+  text-align:center;
+}
+.card{
+  width:400px;
+  margin:40px auto;
+  background:#1c1c1c;
+  padding:20px;
+  border-radius:12px;
+}
+input[type=range]{ width:100%; }
+button{
+  padding:8px 12px;
+  margin:5px;
+  border:none;
+  border-radius:8px;
+  background:#7b00ff;
+  color:white;
+  cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+<h2>🎧 VNK Stable LoFi</h2>
+
+<input type="file" id="fileInput" accept="audio/*"><br><br>
+<audio id="audio" controls></audio>
+
+<label>Speed</label>
+<input type="range" id="speed" min="0.5" max="1.2" step="0.05" value="1">
+
+<label>Warmth (Lowpass)</label>
+<input type="range" id="warmth" min="1000" max="10000" step="500" value="6000">
+
+<label>Bass</label>
+<input type="range" id="bass" min="-10" max="20" step="1" value="5">
+
+<label>Reverb</label>
+<input type="range" id="reverb" min="0" max="0.6" step="0.05" value="0.2">
+
+<button onclick="toggleLoop()">Loop</button>
+</div>
+
+<script>
+const audio = document.getElementById("audio");
+const fileInput = document.getElementById("fileInput");
+const speed = document.getElementById("speed");
+const warmth = document.getElementById("warmth");
+const bassSlider = document.getElementById("bass");
+const reverbSlider = document.getElementById("reverb");
+
+const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+let sourceCreated = false;
+let lowpass, bassNode, reverbGain;
+
+fileInput.addEventListener("change", function(){
+  const file = this.files[0];
+  if(file){
+    audio.src = URL.createObjectURL(file);
+
+    if(!sourceCreated){
+      const source = audioContext.createMediaElementSource(audio);
+
+      lowpass = audioContext.createBiquadFilter();
+      lowpass.type = "lowpass";
+
+      bassNode = audioContext.createBiquadFilter();
+      bassNode.type = "lowshelf";
+      bassNode.frequency.value = 200;
+
+      reverbGain = audioContext.createGain();
+
+      source.connect(lowpass);
+      lowpass.connect(bassNode);
+      bassNode.connect(reverbGain);
+      reverbGain.connect(audioContext.destination);
+
+      sourceCreated = true;
+    }
+  }
+});
+
+audio.addEventListener("play", async () => {
+  if(audioContext.state === "suspended"){
+    await audioContext.resume();
+  }
+});
+
+speed.oninput = () => audio.playbackRate = speed.value;
+warmth.oninput = () => lowpass.frequency.value = warmth.value;
+bassSlider.oninput = () => bassNode.gain.value = bassSlider.value;
+reverbSlider.oninput = () => reverbGain.gain.value = 1 - reverbSlider.value;
+
+function toggleLoop(){
+  audio.loop = !audio.loop;
+}
+</script>
+
+</body>
+</html>
